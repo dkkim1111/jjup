@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from jjup.clients.molit import parse_trades
+from jjup.clients.molit import fetch_trades, parse_trades
 
 # ---------------------------------------------------------------------------
 # Synthetic XML for deterministic unit test (no network, no serviceKey needed)
@@ -103,6 +103,62 @@ class TestParseTrades:
         assert trades[0].deal_type == "jeonse"
         assert trades[0].amount == 550_000_000  # 55,000 만원 → 550,000,000 원
         assert trades[0].contract_date == datetime.date(2026, 6, 1)
+
+    def test_skips_item_with_missing_date(self) -> None:
+        """dealYear 누락 item은 예외 없이 스킵된다."""
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+<response><body><items>
+  <item>
+    <aptNm>날짜없음</aptNm><jibun>1</jibun><excluUseAr>84.0</excluUseAr>
+    <dealAmount>100,000</dealAmount>
+    <dealMonth>5</dealMonth><dealDay>10</dealDay><floor>3</floor>
+  </item>
+  <item>
+    <aptNm>정상</aptNm><jibun>2</jibun><excluUseAr>60.0</excluUseAr>
+    <dealAmount>200,000</dealAmount>
+    <dealYear>2026</dealYear><dealMonth>5</dealMonth><dealDay>11</dealDay><floor>4</floor>
+  </item>
+</items></body></response>
+"""
+        trades = parse_trades(xml, lawd_cd="11680", deal_type="sale")
+        assert len(trades) == 1
+        assert trades[0].apt_name == "정상"
+
+    def test_skips_item_with_empty_date(self) -> None:
+        """dealYear가 빈 문자열인 item도 스킵된다 (ValueError 미발생)."""
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+<response><body><items>
+  <item>
+    <aptNm>빈날짜</aptNm><jibun>1</jibun><excluUseAr>84.0</excluUseAr>
+    <dealAmount>100,000</dealAmount>
+    <dealYear></dealYear><dealMonth>5</dealMonth><dealDay>10</dealDay><floor>3</floor>
+  </item>
+</items></body></response>
+"""
+        trades = parse_trades(xml, lawd_cd="11680", deal_type="sale")
+        assert trades == []
+
+    def test_skips_item_with_missing_area(self) -> None:
+        """excluUseAr 누락 item은 0㎡ 쓰레기 레코드이므로 스킵된다."""
+        xml = """<?xml version="1.0" encoding="UTF-8"?>
+<response><body><items>
+  <item>
+    <aptNm>면적없음</aptNm><jibun>1</jibun>
+    <dealAmount>100,000</dealAmount>
+    <dealYear>2026</dealYear><dealMonth>5</dealMonth><dealDay>10</dealDay><floor>3</floor>
+  </item>
+</items></body></response>
+"""
+        trades = parse_trades(xml, lawd_cd="11680", deal_type="sale")
+        assert trades == []
+
+
+class TestFetchTrades:
+    """fetch_trades 입력 가드 (네트워크 호출 전 검증)."""
+
+    def test_invalid_deal_type_raises_value_error(self) -> None:
+        with pytest.raises(ValueError, match="unknown deal_type: bogus"):
+            fetch_trades(lawd_cd="11680", deal_ymd="202605", deal_type="bogus")
 
 
 # ---------------------------------------------------------------------------

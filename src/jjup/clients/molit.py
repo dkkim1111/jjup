@@ -43,15 +43,23 @@ def parse_trades(xml: str, lawd_cd: str, deal_type: str) -> list[MolitTrade]:
         ).replace(",", "")
         if not amount_str:
             continue
+        # 전용면적: 누락/파싱 불가 시 0㎡ 쓰레기 레코드이므로 스킵
+        try:
+            area = float(_text(item, "excluUseAr", "전용면적"))
+        except ValueError:
+            continue
+        # 계약일: 연/월/일이 모두 숫자가 아니면 스킵 (ValueError 방지)
         year = _text(item, "dealYear", "년")
         month = _text(item, "dealMonth", "월")
         day = _text(item, "dealDay", "일")
+        if not (year.isdigit() and month.isdigit() and day.isdigit()):
+            continue
         floor_str = _text(item, "floor", "층")
         out.append(
             MolitTrade(
                 apt_name=_text(item, "aptNm", "아파트"),
                 jibun=_text(item, "jibun", "지번"),
-                exclusive_area_m2=float(_text(item, "excluUseAr", "전용면적") or 0),
+                exclusive_area_m2=area,
                 amount=int(amount_str) * 10_000,  # 만원 → 원
                 floor=int(floor_str) if floor_str.lstrip("-").isdigit() else None,
                 contract_date=datetime.date(int(year), int(month), int(day)),
@@ -63,6 +71,8 @@ def parse_trades(xml: str, lawd_cd: str, deal_type: str) -> list[MolitTrade]:
 
 
 def fetch_trades(lawd_cd: str, deal_ymd: str, deal_type: str) -> list[MolitTrade]:
+    if deal_type not in _ENDPOINTS:
+        raise ValueError(f"unknown deal_type: {deal_type}")
     url = _ENDPOINTS[deal_type]
     params = {
         "serviceKey": settings.molit_service_key,
@@ -79,5 +89,6 @@ def fetch_trades(lawd_cd: str, deal_ymd: str, deal_type: str) -> list[MolitTrade
             return parse_trades(r.text, lawd_cd=lawd_cd, deal_type=deal_type)
         except Exception as exc:  # noqa: BLE001
             last_exc = exc
-            time.sleep(2**attempt)
+            if attempt < 2:  # 마지막 시도 후에는 대기하지 않음
+                time.sleep(2**attempt)
     raise RuntimeError(f"국토부 조회 실패: {last_exc}")
