@@ -23,6 +23,7 @@ def _query_search(conn: psycopg.Connection, query: str) -> list[dict]:
         rows = [dict(zip(cols, r)) for r in cur.fetchall()]
     for r in rows:
         r["name"] = r.pop("molit_name")
+        r["complex_id"] = r.pop("id")
     return rows
 
 
@@ -60,7 +61,8 @@ def _query_listings(conn, complex_id: int, area: float | None) -> list[dict]:
     for r in out:
         if r.get("posted_at"):
             r["posted_at"] = r["posted_at"].isoformat()
-        r["collected_at"] = r["collected_at"].isoformat()
+        if r.get("collected_at"):
+            r["collected_at"] = r["collected_at"].isoformat()
     return out
 
 
