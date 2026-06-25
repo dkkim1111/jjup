@@ -17,6 +17,8 @@ dependencies = [
 
 [project.scripts]
 jjup = "jjup:main"
+jjup-ingest = "jjup.ingest:main"
+jjup-mcp = "jjup.mcp_server:main"
 
 [build-system]
 requires = ["uv_build>=0.9.13,<0.10.0"]
