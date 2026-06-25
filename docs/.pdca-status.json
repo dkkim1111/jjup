@@ -1,9 +1,39 @@
 {
   "version": "2.0",
-  "lastUpdated": "2026-06-25T07:24:20.492Z",
-  "activeFeatures": [],
-  "primaryFeature": null,
-  "features": {},
+  "lastUpdated": "2026-06-25T13:17:29.892Z",
+  "activeFeatures": [
+    "jjup",
+    "tests"
+  ],
+  "primaryFeature": "jjup",
+  "features": {
+    "jjup": {
+      "phase": "do",
+      "phaseNumber": 3,
+      "matchRate": null,
+      "iterationCount": 0,
+      "requirements": [],
+      "documents": {},
+      "timestamps": {
+        "started": "2026-06-25T13:17:26.405Z",
+        "lastUpdated": "2026-06-25T13:17:26.405Z"
+      },
+      "lastFile": "/Users/moti/Documents/GitHub/jjup/src/jjup/config.py"
+    },
+    "tests": {
+      "phase": "do",
+      "phaseNumber": 3,
+      "matchRate": null,
+      "iterationCount": 0,
+      "requirements": [],
+      "documents": {},
+      "timestamps": {
+        "started": "2026-06-25T13:17:29.892Z",
+        "lastUpdated": "2026-06-25T13:17:29.892Z"
+      },
+      "lastFile": "/Users/moti/Documents/GitHub/jjup/tests/__init__.py"
+    }
+  },
   "pipeline": {
     "currentPhase": 1,
     "level": "Dynamic",
@@ -12,7 +42,20 @@
   "session": {
     "startedAt": "2026-06-25T07:24:20.492Z",
     "onboardingCompleted": false,
-    "lastActivity": "2026-06-25T07:24:20.492Z"
+    "lastActivity": "2026-06-25T13:17:29.892Z"
   },
-  "history": []
+  "history": [
+    {
+      "timestamp": "2026-06-25T13:17:26.405Z",
+      "feature": "jjup",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-06-25T13:17:29.892Z",
+      "feature": "tests",
+      "phase": "do",
+      "action": "updated"
+    }
+  ]
 }
