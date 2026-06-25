@@ -38,17 +38,19 @@ def test_no_match_when_far(conn):
 
 
 def test_low_confidence_area_match_no_name_match(conn):
-    """Area matches but distance is moderate (near boundary) and name differs → low_confidence."""
-    # Place complex ~50m away — close enough to be within RADIUS_M=80 but not near-zero
-    # Offset ~50m north: 1 degree lat ≈ 111km, so 50m ≈ 0.00045 degrees
+    """Area matches but distance is moderate and name differs → low_confidence.
+
+    Seeded complex is ~50m from the candidate (within RADIUS_M=80) with a matching
+    exclusive area but a non-matching name. With:
+      confidence = 0.5*dist_score + 0.4*area_match + 0.1*name_score
+    a ~50m distance gives dist_score = 1 - 50/80 ≈ 0.38, area_match = 1.0, and a
+    low name_score, landing confidence ≈ 0.61 — inside [0.5, 0.8) → low_confidence.
+    Offset 0.00045 deg lat ≈ 50m (1 deg lat ≈ 111km). Observed conf ≈ 0.608.
+    """
     cid = _seed_complex(conn, "힐스테이트", 37.5000, 127.0500, 59.99)
     mid, conf, status = matcher.match_molit_to_complex(
         conn, "다른아파트", "200", 59.99, 37.50045, 127.0500
     )
-    # Should find the complex (within 80m), area matches, but name differs → low_confidence or matched
-    # confidence = 0.5 * dist_score + 0.4 * 1.0 + 0.1 * name_score
-    # dist ~50m: dist_score = 1 - 50/80 ≈ 0.375; name_score ≈ low
-    # confidence ≈ 0.5*0.375 + 0.4 + 0.1*small ≈ 0.59 → low_confidence
-    assert mid is None or status in ("matched", "low_confidence")
-    if mid is not None:
-        assert status in ("matched", "low_confidence")
+    assert mid == cid
+    assert status == "low_confidence"
+    assert 0.5 <= conf < 0.8
