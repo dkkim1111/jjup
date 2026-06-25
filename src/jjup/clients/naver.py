@@ -65,6 +65,8 @@ def _won(man_won_str) -> int:
         eok, _, rest = s.partition("억")
         won += int(eok) * 100_000_000
         s = rest
+    # 만원 부분 정규화: 만/원 단위 문자 제거 후 정수 파싱
+    s = s.replace("만", "").replace("원", "")
     if s.isdigit():
         won += int(s) * 10_000
     return won
@@ -72,6 +74,8 @@ def _won(man_won_str) -> int:
 
 def parse_complexes(payload: dict) -> list[NaverComplex]:
     rows = _g(payload, "complexList", "result", "list", default=[]) or []
+    if not isinstance(rows, list):
+        rows = []
     out: list[NaverComplex] = []
     for r in rows:
         lat = _g(r, "latitude", "lat", "y")
@@ -91,6 +95,8 @@ def parse_complexes(payload: dict) -> list[NaverComplex]:
 
 def parse_listings(payload: dict) -> list[NaverListing]:
     rows = _g(payload, "articleList", "body", "list", default=[]) or []
+    if not isinstance(rows, list):
+        rows = []
     out: list[NaverListing] = []
     for r in rows:
         deal_raw = str(_g(r, "tradeTypeCode", "tradeTypeName", "tradTpCd", default=""))
@@ -149,7 +155,7 @@ def fetch_listings(complex_no: str) -> list[NaverListing]:
     out: list[NaverListing] = []
     page = 1
     while True:
-        url = f"https://m.land.naver.com/complex/getComplexArticleList"
+        url = "https://m.land.naver.com/complex/getComplexArticleList"
         params = {"hscpNo": complex_no, "tradTpCd": "A1:B1", "page": str(page)}
         for attempt in range(3):
             try:

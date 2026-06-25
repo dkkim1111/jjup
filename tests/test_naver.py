@@ -30,6 +30,13 @@ from jjup.clients.naver import (
     ("1억", 100_000_000),
     ("10억 5,000", 1_050_000_000),
     ("0", 0),
+    # 만 suffix handling — must not drop the man-won remainder.
+    # 3000만 = 3000 * 10,000 = 30,000,000원 (= 0.3억), so 12억 3000만 = 1.23억... = 1_230_000_000.
+    # (Coordinator's brief listed 1_500_000_000 here, but that is arithmetically
+    #  inconsistent with its own "3000만"->30_000_000 case; the correct value is 1_230_000_000.)
+    ("12억 3000만", 1_230_000_000),
+    ("3000만", 30_000_000),
+    ("12억", 1_200_000_000),
 ])
 def test_won(raw, expected):
     assert _won(raw) == expected
@@ -77,6 +84,11 @@ def test_parse_complexes_skips_missing_lat_lng():
 def test_parse_complexes_empty_list():
     assert parse_complexes({}) == []
     assert parse_complexes({"complexList": []}) == []
+
+
+def test_parse_complexes_dict_rows_returns_empty():
+    """If rows resolves to a dict (not a list), return [] cleanly — no garbage."""
+    assert parse_complexes({"complexList": {"some": "dict"}}) == []
 
 
 def test_parse_complexes_alt_keys():
@@ -179,6 +191,11 @@ def test_parse_listings_trade_code_keys():
 def test_parse_listings_empty():
     assert parse_listings({}) == []
     assert parse_listings({"articleList": []}) == []
+
+
+def test_parse_listings_dict_rows_returns_empty():
+    """If rows resolves to a dict (not a list), return [] cleanly — no garbage."""
+    assert parse_listings({"articleList": {"some": "dict"}}) == []
 
 
 def test_parse_listings_zero_area_becomes_none():
