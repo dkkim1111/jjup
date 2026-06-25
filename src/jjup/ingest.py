@@ -10,6 +10,7 @@ def upsert_complex(conn: psycopg.Connection, nc: naver.NaverComplex) -> int:
         cur.execute(
             """
             INSERT INTO complex (naver_complex_no, molit_name, legal_dong_code, coord, match_status)
+            -- ST_MakePoint takes (lng, lat) order; coord stored as SRID 4326
             VALUES (%s,%s,'', ST_SetSRID(ST_MakePoint(%s,%s),4326), 'matched')
             ON CONFLICT (naver_complex_no) WHERE naver_complex_no IS NOT NULL
             DO UPDATE SET coord = EXCLUDED.coord

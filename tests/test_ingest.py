@@ -21,6 +21,45 @@ def test_upsert_complex_creates_area_types(conn):
         assert cur.fetchone()[0] == 1
 
 
+def test_ingest_naver_inserts_complex_and_listing(conn, monkeypatch):
+    nc = NaverComplex(
+        complex_no="C42", name="자이", lat=37.51, lng=127.06,
+        area_types=[NaverAreaType(84.97, None, None)],
+    )
+    lst = NaverListing(
+        listing_no="L1", complex_no="C42", deal_type="sale",
+        price=2_200_000_000, exclusive_area_m2=84.97, floor="5",
+        direction=None, dong=None, agent=None, posted_at=None,
+    )
+    monkeypatch.setattr(ingest.naver, "fetch_complexes_by_cortar",
+                        lambda cortar: [nc])
+    monkeypatch.setattr(ingest.naver, "fetch_listings",
+                        lambda complex_no: [lst])
+
+    n = ingest.ingest_naver(conn, "1168000000")
+    assert n == 1
+
+    with conn.cursor() as cur:
+        cur.execute("SELECT id FROM complex WHERE naver_complex_no=%s", ("C42",))
+        crow = cur.fetchone()
+        assert crow is not None
+        cid = crow[0]
+
+        cur.execute(
+            "SELECT price, deal_type, complex_id, area_type_id "
+            "FROM listing WHERE naver_listing_no=%s",
+            ("L1",),
+        )
+        lrow = cur.fetchone()
+    assert lrow is not None
+    price, deal_type, complex_id, area_type_id = lrow
+    assert price == 2_200_000_000
+    assert deal_type == "sale"
+    assert complex_id == cid
+    # _area_type_id resolved the listing to the seeded 84.97 area_type
+    assert area_type_id is not None
+
+
 def test_ingest_molit_matches_existing_complex(conn, monkeypatch):
     nc = NaverComplex(
         complex_no="C1", name="래미안", lat=37.5, lng=127.05,
