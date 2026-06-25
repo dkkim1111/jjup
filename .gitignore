@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Env / secrets (카카오 API 키, 국토부 API 키 등)
+.env
+.env.*
+*.local
+
+# DB
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Scraper / logs
+*.log
+playwright-report/
+.cache/
