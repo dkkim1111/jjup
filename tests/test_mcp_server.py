@@ -37,6 +37,14 @@ def test_search_apartments_by_name(conn):
     assert "complex_id" in match
 
 
+def test_search_apartments_returns_match_confidence(conn):
+    _seed(conn)
+    rows = mcp_server._query_search(conn, "잠실")
+    match = next((r for r in rows if r["name"] == "잠실엘스"), None)
+    assert match is not None
+    assert "match_confidence" in match
+
+
 def test_get_actual_transactions(conn):
     cid = _seed(conn)
     rows = mcp_server._query_transactions(conn, cid, None)

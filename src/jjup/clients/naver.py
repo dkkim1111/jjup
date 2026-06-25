@@ -31,6 +31,7 @@ class NaverComplex:
     name: str
     lat: float
     lng: float
+    # KNOWN GAP (live-capture phase): area_types not populated here — 평형 data comes from the 네이버 complex-detail endpoint, not yet captured. Until then, ingest creates no area_type rows from the 네이버 side, so area-filtered MCP queries (exclusive_area_m2=...) return empty.
     area_types: list[NaverAreaType] = field(default_factory=list)
 
 
@@ -76,6 +77,7 @@ def parse_complexes(payload: dict) -> list[NaverComplex]:
     rows = _g(payload, "complexList", "result", "list", default=[]) or []
     if not isinstance(rows, list):
         rows = []
+    # KNOWN GAP (live-capture phase): area_types not populated here — 평형 data comes from the 네이버 complex-detail endpoint, not yet captured.
     out: list[NaverComplex] = []
     for r in rows:
         lat = _g(r, "latitude", "lat", "y")
@@ -116,7 +118,7 @@ def parse_listings(payload: dict) -> list[NaverListing]:
                 direction=_g(r, "direction", "drc"),
                 dong=_g(r, "buildingName", "bildNm"),
                 agent=_g(r, "realtorName", "rltrNm"),
-                posted_at=None,
+                posted_at=None,  # (등록일 not parsed yet — pending live capture)
             )
         )
     return out

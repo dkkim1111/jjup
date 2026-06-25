@@ -9,9 +9,9 @@ def upsert_complex(conn: psycopg.Connection, nc: naver.NaverComplex) -> int:
     with conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO complex (naver_complex_no, molit_name, legal_dong_code, coord, match_status)
+            INSERT INTO complex (naver_complex_no, molit_name, legal_dong_code, coord)
             -- ST_MakePoint takes (lng, lat) order; coord stored as SRID 4326
-            VALUES (%s,%s,'', ST_SetSRID(ST_MakePoint(%s,%s),4326), 'matched')
+            VALUES (%s,%s,'', ST_SetSRID(ST_MakePoint(%s,%s),4326))
             ON CONFLICT (naver_complex_no) WHERE naver_complex_no IS NOT NULL
             DO UPDATE SET coord = EXCLUDED.coord
             RETURNING id
@@ -47,6 +47,9 @@ def ingest_naver(conn: psycopg.Connection, cortar_no: str) -> int:
     complexes = naver.fetch_complexes_by_cortar(cortar_no)
     count = 0
     for nc in complexes:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM complex WHERE naver_complex_no=%s", (nc.complex_no,))
+            pre_exists = cur.fetchone() is not None
         cid = upsert_complex(conn, nc)
         listings = naver.fetch_listings(nc.complex_no)
         with conn.cursor() as cur:
@@ -63,7 +66,8 @@ def ingest_naver(conn: psycopg.Connection, cortar_no: str) -> int:
                      lst.dong, lst.agent, lst.listing_no, lst.posted_at),
                 )
         conn.commit()
-        count += 1
+        if not pre_exists:
+            count += 1
     return count
 
 
@@ -91,6 +95,11 @@ def ingest_molit(conn: psycopg.Connection, lawd_cd: str, deal_ymd: str) -> int:
                 )
                 if cur.rowcount > 0:
                     inserted += 1
+                cur.execute(
+                    "UPDATE complex SET match_confidence=%s, match_status=%s "
+                    "WHERE id=%s AND %s > match_confidence",
+                    (conf, status, cid, conf),
+                )
             conn.commit()
     return inserted
 

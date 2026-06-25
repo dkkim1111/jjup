@@ -83,3 +83,44 @@ def test_ingest_molit_matches_existing_complex(conn, monkeypatch):
         cur.execute("SELECT amount, deal_type FROM transaction")
         row = cur.fetchone()
     assert row == (2_500_000_000, "sale")
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT match_status, match_confidence FROM complex WHERE naver_complex_no=%s",
+            ("C1",)
+        )
+        crow = cur.fetchone()
+    assert crow[0] in ('matched', 'low_confidence')
+    assert crow[1] > 0
+
+
+def test_upsert_complex_sets_default_match_status(conn):
+    nc = NaverComplex(
+        complex_no="C99", name="테스트단지", lat=37.5, lng=127.0,
+        area_types=[],
+    )
+    cid = ingest.upsert_complex(conn, nc)
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT match_status, match_confidence FROM complex WHERE id=%s", (cid,)
+        )
+        row = cur.fetchone()
+    assert row[0] == 'unmatched'
+    assert row[1] == 0
+
+
+def test_ingest_naver_count_no_inflate_on_rerun(conn, monkeypatch):
+    nc = NaverComplex(
+        complex_no="C77", name="더샵", lat=37.52, lng=127.07,
+        area_types=[],
+    )
+    monkeypatch.setattr(ingest.naver, "fetch_complexes_by_cortar", lambda cortar: [nc])
+    monkeypatch.setattr(ingest.naver, "fetch_listings", lambda complex_no: [])
+
+    n1 = ingest.ingest_naver(conn, "1168000000")
+    n2 = ingest.ingest_naver(conn, "1168000000")
+    assert n1 == 1
+    assert n2 == 0
+    # Verify no duplicates
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM complex WHERE naver_complex_no='C77'")
+        assert cur.fetchone()[0] == 1

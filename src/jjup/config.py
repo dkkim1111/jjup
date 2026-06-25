@@ -13,13 +13,6 @@ class Settings:
     molit_service_key: str
 
 
-def _require(name: str) -> str:
-    val = os.environ.get(name, "")
-    if not val:
-        raise RuntimeError(f"환경변수 {name} 가 필요합니다 (.env 확인)")
-    return val
-
-
 settings = Settings(
     database_url=os.environ.get(
         "DATABASE_URL", "postgresql://jjup:jjup@localhost:5432/jjup"

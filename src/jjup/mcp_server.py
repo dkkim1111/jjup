@@ -10,7 +10,7 @@ def _query_search(conn: psycopg.Connection, query: str) -> list[dict]:
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT c.id, c.molit_name, c.jibun_address, c.match_status,
+            SELECT c.id, c.molit_name, c.jibun_address, c.match_status, c.match_confidence,
                    ST_Y(c.coord) AS lat, ST_X(c.coord) AS lng
             FROM complex c
             WHERE c.molit_name ILIKE %s OR c.jibun_address ILIKE %s
