@@ -16,6 +16,9 @@ def test_upsert_complex_creates_area_types(conn):
     # 재호출 시 중복 생성 안 됨
     cid2 = ingest.upsert_complex(conn, nc)
     assert cid == cid2
+    with conn.cursor() as cur:
+        cur.execute("SELECT count(*) FROM area_type WHERE complex_id=%s", (cid,))
+        assert cur.fetchone()[0] == 1
 
 
 def test_ingest_molit_matches_existing_complex(conn, monkeypatch):

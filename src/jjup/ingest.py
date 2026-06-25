@@ -88,8 +88,9 @@ def ingest_molit(conn: psycopg.Connection, lawd_cd: str, deal_ymd: str) -> int:
                        ON CONFLICT DO NOTHING""",
                     (cid, atid, t.deal_type, t.amount, t.floor, t.contract_date),
                 )
+                if cur.rowcount > 0:
+                    inserted += 1
             conn.commit()
-            inserted += 1
     return inserted
 
 
